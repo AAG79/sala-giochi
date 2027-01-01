@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+save.json
+save.corrupt-*.json
+.save.json.*.tmp

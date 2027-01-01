@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DynoCatcher
+Comment=Avvia il prototipo di DynoCatcher
+Exec=/usr/bin/env bash -c "cd ~/Documents/DynoCatcher && exec python3 main.py"
+Icon=applications-games
+Terminal=true
+Categories=Game;

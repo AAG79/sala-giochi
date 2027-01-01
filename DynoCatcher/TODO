@@ -1,0 +1,158 @@
+# DynoCatcher — TODO
+
+## Stato e ripresa — 29 dicembre 2026
+
+### Realizzato e installato
+
+- Il progetto locale e' in `C:\AndreaG\4 RaspberryPi\DynoCatcher`. Sul
+  Raspberry Pi 4 con Debian 13 aarch64 l'ultima versione e' installata in
+  `~/Documents/DynoCatcher`, secondo la verifica del coordinatore.
+- La campagna comprende 21 incontri e 21 specie distinte, con un solo
+  Iguanodonte e l'Eterodontosauro al 21º livello. Doc Luk e i dinosauri usano
+  render Blender 2D; le animazioni dei modelli sono semplificate e rigide.
+  La cattura e' non cruenta, con lancio visibile della rete. Il laboratorio
+  mostra tutte le catture contemporaneamente in una griglia fino a 21 gabbie.
+- Sono presenti schermata iniziale, audio e suoni procedurali, tastiera e
+  joypad, pausa e fullscreen con rendering logico 960 x 540. Gli erbivori
+  sono piu' sfuggenti e i carnivori piu' aggressivi: sono categorie di gioco
+  semplificate, non una classificazione scientifica certa delle diete.
+- La barra vita di Luk va da 0 a 3. Una pozione per incontro si raccoglie
+  automaticamente vicino al suolo quando Luk e' ferito e ripristina una
+  vita; non si consuma a vita piena e si ripristina al nuovo incontro.
+  Le vite illimitate sono abilitate per debug: i colpi danno feedback ma non
+  riducono la vita. Per provare danni e cure impostare
+  `UNLIMITED_LIVES = False` in `game.py` e riavviare; ripristinare `True`
+  per tornare alla configurazione di debug.
+- Non esistono ancora salvataggio dei progressi o catalogo scientifico
+  permanente. Le catture sono mantenute durante la spedizione corrente.
+
+### Verifiche effettive e limiti
+
+- Prima del deploy sono passati 49 test locali Python, inclusi progressione e
+  cattura dei 21 incontri, IA e bordi, salute e pozioni in debug e normale,
+  pausa, laboratorio con 0/3/21 catture, comandi tastiera e joypad simulato,
+  fullscreen simulato e avvio senza audio. Controllate anche anteprime locali
+  del laboratorio a 960 x 540; compilazione Python riuscita. Queste verifiche
+  non sostituiscono prove fisiche sul Raspberry e sul joypad.
+- Solo una versione precedente, senza gli ultimi cambiamenti, e' stata
+  misurata sul Pi: primo incontro, 43,26 FPS medi su 30,12 secondi, fullscreen
+  1920 x 1080 e rendering logico 960 x 540, driver X11. Non dimostra le
+  prestazioni della versione attuale, la verifica di tutte le specie o
+  60 FPS. Per le altre misure e il contesto consultare il README.
+- L'installazione dell'ultima versione e' stata verificata dal coordinatore;
+  non risulta una prova di gioco dell'utente su questa versione. Restano da
+  verificare sul Pi Eterodontosauro, tutte le 21 specie, IA, cure, interfaccia,
+  laboratorio, controller, audio e prestazioni della versione nuova.
+
+### Come riprendere e mettere al sicuro le copie
+
+1. Confrontare contenuti e modifiche di entrambe le copie prima di trasferire
+   o sovrascrivere qualsiasi file; conservare backup, scegliere la direzione
+   dell'allineamento e risolvere esplicitamente eventuali conflitti. Non
+   usare sincronizzazioni distruttive.
+2. Prima di ogni trasferimento confrontare i TODO locale e remoto e conservare
+   una copia del TODO remoto prima di aggiornarlo. Il backup remoto precedente
+   e' `.play-update-20261229/previous/TODO`. Non inserire password o
+   credenziali nel progetto.
+3. Sul Raspberry avviare dal collegamento desktop `DynoCatcher`, oppure da
+   terminale con `cd ~/Documents/DynoCatcher` e `python3 main.py`. Il launcher
+   usa Python e Pygame di sistema (`python3-pygame`), non la `.venv` Windows.
+   I dettagli di installazione, comandi, asset e riproduzione render sono nel
+   README; non trasferire la `.venv` Windows.
+4. Riprendere dalle verifiche Raspberry elencate sotto, misurando la nuova
+   versione senza attribuirle i risultati della precedente. Verificare anche
+   l'utilizzo di memoria e il bilanciamento prima di ampliare il progetto.
+
+## Visione
+
+Ideare un gioco originale di combattimento 2D a incontri, ispirato al ritmo e
+alla struttura dei picchiaduro arcade classici a incontri (senza riprenderne
+personaggi, mosse, scenari o altri contenuti distintivi). Il protagonista è
+il paleontologo Doc Luk, che affronta dinosauri per catturarli in sicurezza e
+aggiungerli al proprio catalogo scientifico.
+
+## Da progettare
+
+- [ ] Definire tono, ambientazione e pubblico del gioco: avventura
+  paleontologica leggera, con combattimenti spettacolari ma non cruenti.
+- [ ] Delineare Doc Luk: motivazioni, personalità, aspetto e stile di lotta
+  basato su strumenti da spedizione e gadget da ricerca.
+- [ ] Creare un roster originale di dinosauri, ciascuno con silhouette,
+  temperamento, mosse e comportamento di combattimento riconoscibili.
+- [ ] Progettare incontri uno-contro-uno in arene 2D, con controlli semplici,
+  attacchi, difese, schivate e mosse speciali.
+- [ ] Definire la cattura come obiettivo dell'incontro: indebolire o calmare il
+  dinosauro, poi usare strumenti appropriati per catturarlo senza ferirlo.
+- [ ] Ideare un sistema di classificazione che registri specie, habitat,
+  caratteristiche osservate e livello di completamento della scheda.
+- [ ] Stabilire progressione e ricompense: nuove aree, strumenti, informazioni
+  scientifiche e voci del catalogo, senza rendere obbligatoria la cattura di
+  ogni creatura.
+- [ ] Immaginare modalità e struttura della campagna, inclusi esplorazione,
+  incontri con boss e ritorno al campo di ricerca.
+- [ ] Definire direzione artistica, animazioni, effetti e audio originali,
+  mantenendo leggibilità e chiarezza durante gli scontri.
+- [ ] Valutare accessibilità e bilanciamento: difficoltà regolabile,
+  rimappatura dei comandi e opzioni per ridurre effetti visivi o sonori.
+
+## Da verificare prima di un'eventuale implementazione
+
+- [ ] Scrivere un breve documento di design con regole, controlli e ciclo di
+  gioco.
+- [ ] Preparare schede provvisorie per Doc Luk e per un piccolo gruppo di
+  dinosauri originali.
+- [ ] Definire un prototipo minimo e i criteri con cui valutarne divertimento,
+  leggibilità e sensazione di progressione.
+- [ ] Esaminare i progetti presenti nella cartella radice per individuare codice
+  riutilizzabile: in particolare collisioni, input/controller, rendering,
+  effetti, audio, configurazione e utilità comuni. Valutare i moduli di
+  combattimento e rendering di `DynoArena` come possibili punti di partenza,
+  verificando dipendenze, architettura e adattamento al sistema di incontri 2D
+  prima di copiare o integrare codice.
+- [ ] Verificare una pipeline di animazione basata su Blender eseguita sul PC
+  locale: modellazione e rig dei personaggi, creazione di animazioni e
+  esportazione nel formato adatto al gioco. Confrontare l'esportazione di
+  sprite sheet/render 2D con l'importazione di modelli e animazioni 3D;
+  documentare strumenti, passaggi e requisiti senza dipendere da una macchina
+  remota.
+
+## Prototipo locale e trasferimento
+
+- [ ] Allineare `C:\AndreaG\4 RaspberryPi\DynoCatcher` e
+  `~/Documents/DynoCatcher` sul Raspberry per mantenere anche un backup:
+  confrontare prima entrambi i contenuti, conservare il TODO remoto e qualsiasi
+  altro file esistente, scegliere esplicitamente direzione e gestione dei
+  conflitti; non usare sincronizzazioni distruttive.
+- [ ] Provare sul Raspberry Pi 4 con Debian 13 aarch64 il prototipo aggiornato;
+  verificare prestazioni e comandi. Per trasferimenti futuri confrontare e
+  proteggere il codice esistente prima di qualsiasi sostituzione.
+- [ ] Creare in Blender pose e cicli di combattimento originali, esportarli
+  come PNG trasparenti o sprite sheet e verificarne proporzioni e ancoraggio.
+- [x] Misurare sul Raspberry la fluidita' della versione con il primo raptor
+  Blender; risultati e perimetro della prova sono nel README.
+- [x] Installare e misurare sul Raspberry la precedente versione a 20 specie
+  nel primo incontro; integrita' e risultati sono riportati nel README.
+- [ ] Verificare in dettaglio attesa, movimento, cattura e gabbia del primo
+  raptor sul Raspberry.
+- [ ] Verificare sul Raspberry le animazioni, la rete, la memoria e i comandi
+  della versione con Luk animato e i nuovi dinosauri.
+- [ ] Provare sul Raspberry i comportamenti per dieta, la barra vita e la
+  pozione in modalita' debug e normale; valutare il bilanciamento reale.
+- [ ] Verificare sul Raspberry leggibilita' e fluidita' della griglia unica
+  del laboratorio con tutte le 21 catture e i comandi per continuare.
+- [ ] Provare sul Raspberry tutti i 21 render Blender in incontro e gabbia,
+  verificando fluidita', memoria e leggibilita' dei modelli semplificati.
+- [ ] Verificare i diritti dei modelli Blender e dei concept prima di
+  distribuire gli asset.
+- [ ] Migliorare i render 2D e i movimenti attualmente rigidi dei modelli,
+  dopo avere verificato viste, posa e leggibilita' in gioco.
+- [ ] Verificare i joypad fisici sul Raspberry e aggiungere la rimappatura.
+- [ ] Provare musica e suoni sul Raspberry; migliorare l'audio originale.
+- [ ] Aggiungere catalogo scientifico permanente e opzioni di accessibilita'.
+
+## Livelli futuri
+
+- [ ] Progettare futuri livelli con dinosauri marini, adattando ambiente,
+  movimento, distrazione e cattura sicura alle condizioni subacquee.
+- [ ] Progettare futuri livelli con dinosauri volanti, adattando ambiente,
+  movimento, distrazione e cattura sicura al volo.

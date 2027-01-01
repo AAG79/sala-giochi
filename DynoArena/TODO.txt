@@ -1,0 +1,439 @@
+================================================================================
+DynoArena — TODO: miglioramenti grafici (personaggi + ambiente)
+Stato: TUTTI IMPLEMENTATI E VERIFICATI (65 test OK, smoke render OK)
+================================================================================
+
+PERSONAGGI
+--------------------------------------------------------------------------------
+[FATTO] 1. SILHOUETTE DA "SCATOLA" A "DINOSAURO"
+    game/dino_draw.py (nuovo): draw_dino() compone corpo ovale, testa con
+    muso, coda opposta al facing e zampette. Per-specie: Raptor snello con
+    coda lunga, Scout piccolo e slim, Brute basso/largo con piastre dorsali,
+    Boss con testona e braccine (tiny_arms). Usato da player.py e enemy.py.
+
+[FATTO] 2. ANIMAZIONE PROCEDURALE A PIU' POSE
+    Camminata con gambe alternate (anim_frame), squash & stretch in
+    windup/attacco (windup: schiacciato; attack: allungato), rotazione
+    completa durante la schivata (capriola), stagger con inclinazione.
+
+[FATTO] 3. ORIENTAMENTO VISIVO
+    Occhi, muso e coda seguono self.facing: la testa si sposta sul lato
+    della direzione, l'occhio guarda verso il movimento (clampato nella
+    testa), la coda punta nel verso opposto.
+
+[FATTO] 4. FEEDBACK DI IMPATTO (game feel)
+    Flash bianco 0.12s su chi viene colpito (hit_flash_timer in Player e
+    Enemy), hit-stop (freeze_timer in DynoArenaGame: 45ms colpo normale,
+    90ms finisher, 70ms uccisione), screen shake su finisher (5px/0.25s),
+    colpi del boss (7px/0.30s) e morte del boss (10px/0.60s).
+
+[FATTO] 5. BARRA SALUTE FLUTTUANTE SUI NEMICI
+    Mini-barra sopra i nemici feriti e sempre sopra il boss, ancorata alla
+    testa disegnata (draw_dino restituisce il blit rect + head_top).
+
+AMBIENTE
+--------------------------------------------------------------------------------
+[FATTO] 6. VITA NEL CIELO (layer animato sopra la cache)
+    game/ambient.py (nuovo): AmbientLayer con 4 nuvole in parallasse,
+    2 pterodattili in silhouette con battito d'ali, fumo dal cratere del
+    vulcano (puff che salgono) e bagliore pulsante del cratere.
+
+[FATTO] 7. PAVIMENTO CON PERSONALITA'
+    game/arena.py: 90 ciottoli, 14 crepe, 10 impronte tridattili e 16
+    ciuffi di felci, tutti seeded (random.Random(20241028)) nella cache.
+
+[FATTO] 8. RECINTO DA ARENA
+    Pali di legno con punte ossee, corde doppie sui 4 lati, 3 teschi
+    decorativi sul lato superiore, 4 torce agli angoli (fiamma animata
+    dall'AmbientLayer).
+
+[FATTO] 9. ATMOSFERA
+    Vignettatura radiale ai bordi (surface cached in renderer.py), ombre
+    morbide a doppia ellisse, lava del vulcano piu' luminosa nelle fasi
+    avanzate.
+
+[FATTO] 10. EFFETTI METEO/FASE
+    Cielo che si scurisce in 3 fasi (THEME/THEME_LATE/THEME_BOSS in
+    config.py, cache per fase in arena.py); pioggia di cenere durante
+    l'ondata del boss (ash_enabled in AmbientLayer).
+
+================================================================================
+File nuovi:      game/dino_draw.py, game/ambient.py
+File modificati: config.py, player.py, enemy.py, arena.py, renderer.py,
+                 dino_arena_game.py, ui.py, main.py, tests/test_game.py
+Verifica: python3 -m unittest discover tests  ->  65 test OK
+================================================================================
+
+
+================================================================================
+DynoArena — TODO: livelli bonus tra le ondate (richiesta 2026-10-29)
+Stato: TUTTI IMPLEMENTATI E VERIFICATI (93 test OK, smoke render OK)
+       + modalita' 1 giocatore con difficolta' ribilanciata (richiesta 2026-10-29)
+================================================================================
+
+VALUTAZIONE
+--------------------------------------------------------------------------------
+Richiesta fattibile senza stravolgere l'architettura:
+- dino_arena_game.py e' gia' una state machine (ready/running/tutorial/
+  victory/game_over): basta aggiungere uno stato 'bonus' senza nemici ne'
+  danni, in cui i giocatori si riposano dalla battaglia.
+- WaveSpawner (spawner.py) espone gia' wave_just_cleared e la pausa
+  WAVE_INTRO_DELAY: l'innesco naturale e' tra un'ondata e la successiva,
+  es. dopo le ondate 2 e 4 (meta' percorso e pre-boss), configurabile.
+- pickup.py e il tutorial sandbox sono riusabili per le ricompense e per
+  il loop "arena senza nemici".
+Vincoli di design: co-op 2 giocatori, durata breve (30-60s), nessuna
+minaccia reale (deve essere una pausa), tasto per saltare il bonus e
+tornare subito alla battaglia, ricompensa proporzionata alla prova.
+
+[FATTO] 1. INFRASTRUTTURA LIVELLO BONUS
+    Nuovo stato 'bonus' in dino_arena_game.py (running -> bonus -> running).
+    game/bonus.py (nuovo): classe base BonusLevel con timer, obiettivo,
+    tally per giocatore e skip (tasto B). config.py: BONUS_AFTER_WAVES =
+    {2: 'egg_hunt', 4: 'random'}, BONUS_RANDOM_POOL, BONUS_TIME_LIMIT e
+    ricompense. Banner "LIVELLO BONUS" con barra timer in ui.py,
+    transizione dal wave_clear (spawner in pausa durante il bonus).
+
+[FATTO] 2. MINIGIOCO "LABIRINTO" (richiesta originale)
+    MazeBonus: maze seeded (recursive backtracker 11x5, deterministico nei
+    test), collisioni muri con push-out sull'asse di minima penetrazione,
+    6 uova dorate nei corridoi e uscita luminosa nella cella piu' lontana
+    (BFS). Uscire prima del tempo: +500 punti e chiusura anticipata.
+
+[FATTO] 3. MINIGIOCO "CACCIA ALLE UOVA"
+    EggHuntBonus: 3 uova dorate alla volta in punti casuali (distanti dai
+    giocatori), raccolta a contatto, respawn fino allo scadere, tally
+    competitivo per giocatore. Primo bonus della run (dopo l'ondata 2).
+
+[FATTO] 4. MINIGIOCO "PIOGGIA DI METEORITI" (legato al vulcano)
+    MeteorBonus: rocce in caduta con ombra/anello rosso telegrafato
+    (0.9s), meta' mirate vicino ai giocatori. Impatto: danno mai letale
+    (min 1 HP, niente vite perse), knockback, shake; meteora schivata =
+    punteggio di squadra. Coerente con fumo/bagliore del vulcano.
+
+[FATTO] 5. MINIGIOCO "BERSAGLI D'ALLENAMENTO"
+    TargetBonus: sagome di legno con animazione pop-up compaiono a tempo
+    (max 3, vita 2.5s); colpirle con l'attacco melee le frantuma
+    (+100 punti al giocatore). Tally competitivo P1/P2.
+
+[FATTO] 6. RICOMPENSE E RITORNO ALLA BATTAGLIA
+    A fine bonus: cura +30 HP ai vivi (BONUS_END_HEAL) e, se non saltato,
+    potenziamento attacco +50% per 20s (damage_boost in player.py, con
+    indicatore "ATT +50%" nel pannello HUD). Il WaveSpawner riparte con
+    l'intro delay residuo. 28 test nuovi in tests/test_game.py.
+
+[FATTO] 7. MODALITA' 1 GIOCATORE (richiesta aggiuntiva 2026-10-29)
+    Splash screen: tasti 1/2 per scegliere "1 GIOCATORE" / "2 GIOCATORI"
+    (riquadro evidenziato). Solo: P1 centrato, 4 vite (SOLO_STARTING_LIVES),
+    risponde sia a WASD+SPAZIO sia a Frecce+INVIO; WaveSpawner ribilanciato
+    (SOLO_WAVE_SIZE_SCALE=0.6 con min 1 per specie, SOLO_STAT_SCALE=0.9).
+    HUD adattato a un solo pannello.
+
+================================================================================
+File nuovi:      game/bonus.py
+File modificati: config.py, dino_arena_game.py, spawner.py, player.py, ui.py,
+                 renderer.py, main.py, tests/test_game.py, README.md, STATUS.md
+Verifica: python3 -m unittest discover tests  ->  93 test OK
+          smoke render: ready (1/2P), running, 4 bonus, skip, trigger OK
+================================================================================
+
+
+================================================================================
+DynoArena — TODO: 10 miglioramenti grafici e procedurali (proposta 2026-10-29)
+Stato: TUTTI IMPLEMENTATI E VERIFICATI (115 test OK, smoke render OK)
+================================================================================
+
+Tutti fattibili con l'infrastruttura esistente (ParticleSystem, AmbientLayer,
+sintesi audio NumPy, cache procedurali): nessun asset esterno richiesto.
+
+[FATTO] 1. NUMERI DI DANNO E POPUP PUNTEGGIO (game feel)
+    game/floating_text.py (nuovo): FloatingTextSystem con testi che salgono
+    e svaniscono (0.9s). Hook: danno su nemici e su giocatori, "+score"
+    sulle uccisioni, "+25" cibo, "+150" bonus, premi dei minigiochi.
+
+[FATTO] 2. SCIA DELL'ATTACCO E POLVERE DI MOVIMENTO
+    player.py: _draw_slash_arc() disegna una falce che spazza la direzione
+    del colpo nella finestra attiva (piu' ampia e dorata sul finisher).
+    dino_arena_game.py._update_dust(): polvere ai piedi in corsa, scia in
+    schivata e slittamento da knockback via ParticleSystem.
+
+[FATTO] 3. TELEGRAPH DI SPAWN DEI NEMICI
+    spawner.py: le entry in scadenza entro SPAWN_TELEGRAPH_TIME (0.5s)
+    ricevono la posizione in anticipo e la espongono in spawner.telegraphs;
+    renderer.py disegna un anello di polvere pulsante che si restringe.
+
+[FATTO] 4. BANNER D'ONDATA E ANNUNCI KILL-STREAK
+    dino_arena_game.py: announce() + rilevamento cambio ondata ("ONDATA
+    n/5" + composizione), streak su uccisioni entro 2s ("DOPPIA/TRIPLA
+    UCCISIONE!", "STRAGE!"), "FINISHER!" sul colpo finale. ui.py:
+    draw_announcements() con fade-out.
+
+[FATTO] 5. INTRO CINEMATOGRAFICA DEL BOSS
+    All'ultima ondata: ruggito sintetizzato ('boss_roar' in
+    sound_manager.py), freeze 1s + shake 6px, barre letterbox e name card
+    "TIRANNOSAURO ALFA" con zoom-in (ui.draw_boss_intro), cenere x3
+    (ambient.ash_boost).
+
+[FATTO] 6. PUBBLICO DI DINOSAURI SPETTATORI
+    ambient.py: 12 silhouette _Spectator dietro il recinto superiore con
+    bobbing idle; crowd_react() su kill/finisher/game_over/victory
+    (game.crowd_event consumato dal renderer): saltano, esultano o si
+    accovacciano delusi.
+
+[FATTO] 7. METEO DINAMICO PER ONDATA
+    config.WAVE_WEATHER = {2: 'rain'}: pioggia battente con vento (nuvole
+    x2.5, gocce oblique), lampi con flash a schermo e tuono ritardato
+    ('thunder' in sound_manager, evento risalito via update_ambient).
+
+[FATTO] 8. VIGNETTA ROSSA A SALUTE BASSA + BATTITO
+    renderer.low_health_alpha(): bordo rosso pulsante (cache + set_alpha)
+    sotto il 30% di salute, intensita' e frequenza crescenti al peggiorare;
+    game._update_heartbeat(): 'heartbeat' (lub-dub sintetizzato) con
+    intervallo 0.95s -> 0.45s avvicinandosi a 0 HP.
+
+[FATTO] 9. TRANSIZIONI DI STATO
+    renderer.py: fade-from-black (0.35s) a ogni cambio di stato e iris-wipe
+    circolare (0.55s, maschera con BLEND_RGBA_MIN) entrando nel bonus.
+    Non blocca l'input.
+
+[FATTO] 10. MUSICA PROCEDURALE ADATTIVA
+    sound_manager._music_loop(): loop NumPy per mood — 'calm' (pad +
+    arpeggio pentatonico), 'battle' (basso a ottave + arpeggio), 'boss'
+    (minore, 138 BPM, rullante/grancassa). SoundManager.set_music() con
+    crossfade 800ms su canale riservato; main.py sceglie il mood dallo
+    stato/fase. MUSIC_ENABLED/MUSIC_VOLUME in config.
+
+================================================================================
+File nuovi:      game/floating_text.py
+File modificati: config.py, sound_manager.py, ambient.py, spawner.py,
+                 player.py, dino_arena_game.py, bonus.py, renderer.py, ui.py,
+                 main.py, tests/test_game.py, README.md, STATUS.md
+Verifica: python3 -m unittest discover tests  ->  115 test OK
+          smoke render: combattimento, meteo, boss intro, low-health,
+          iris bonus, vittoria con pubblico OK; musica calm/battle/boss OK
+================================================================================
+
+================================================================================
+DynoArena — TODO: modalita' demo / attract mode (richiesta 2026-10-31)
+Stato: TUTTI IMPLEMENTATI E VERIFICATI (124 test OK, smoke render OK)
+================================================================================
+
+VALUTAZIONE
+--------------------------------------------------------------------------------
+Richiesta fattibile riusando l'infrastruttura esistente: il combattimento
+e' gia' guidato da azioni (action_attack/action_dodge) e il movimento da
+_read_axes(): basta una sorgente di input "virtuale" (Player.ai_move) per
+far giocare il gioco da solo, senza duplicare la logica di battaglia
+(_advance_battle condiviso tra 'running' e 'demo').
+
+[FATTO] 1. STATO 'demo' NELLA STATE MACHINE
+    dino_arena_game.py: enter_demo()/exit_demo() con _reset_run() condiviso
+    con start(); _update_demo() esegue lo stesso passo di combattimento di
+    una run reale ma senza bonus ne' game over: i caduti rientrano dopo
+    DEMO_RESPAWN_DELAY (2.5s) e l'arena completata riparte dall'ondata 1
+    (loop infinito, punteggio azzerato a ogni giro e mai salvato).
+
+[FATTO] 2. IA "PUPPETEER" (game/demo.py, nuovo)
+    DemoController: cerca il nemico piu' vicino, attacca in range (il
+    buffer combo concatena fino al finisher con cleave), schiva i morsi
+    telegrafati (windup entro 130px, decisione ogni 0.3s con prob. 75%),
+    raccoglie i pickup quando non ci sono nemici vicini e si riposiziona
+    al centro tra un'ondata e l'altra. Movimento iniettato via ai_move.
+
+[FATTO] 3. INNESCO PER INATTIVITA' E USCITA (main.py)
+    Timer idle: dopo DEMO_IDLE_DELAY (25s) senza input su ready/victory/
+    game_over parte la demo. Qualsiasi tasto/pulsante/click torna al menu;
+    SPAZIO/INVIO/pulsante joypad entrano direttamente in partita. ESC in
+    demo torna al menu invece di uscire. Musica battle/boss attiva anche
+    in demo; meteo e cenere del boss visibili (renderer).
+
+[FATTO] 4. PRESENTAZIONE
+    ui.draw_demo_overlay(): scritta lampeggiante "DEMO — PREMI UN TASTO
+    PER GIOCARE" + record locale, senza oscurare l'azione. Transizione
+    fade automatica in entrata/uscita (cambio di stato esistente).
+
+================================================================================
+File nuovi:      game/demo.py
+File modificati: config.py, player.py, dino_arena_game.py, renderer.py,
+                 ui.py, main.py, tests/test_game.py, README.md, STATUS.md
+Verifica: python3 -m unittest discover tests  ->  124 test OK
+          smoke render: combattimento IA 4 ondate/30s, boss intro, loop
+          ondata 1, uscita con tasto e avvio diretto OK
+================================================================================
+
+================================================================================
+DynoArena — TODO: campagna da 20 ondate + boss supremo + festeggiamento
+(richiesta 2026-11-01)
+Stato: TUTTI IMPLEMENTATI E VERIFICATI (154 test OK, smoke render OK,
+       run completa simulata 20 ondate -> 19 bonus -> celebrazione -> vittoria)
+================================================================================
+
+[FATTO] 1. CAMPAGNA DA 20 ONDATE (config.py)
+    WAVES estesa a 20 composizioni progressive (max 9 nemici, ondate snelle
+    per contenere la durata sui ~30-40 minuti). Ondata 19: il Tirannosauro
+    Alfa come guardiano; ondata 20: boss supremo. WAVE_DIFFICULTY_SCALE
+    ribilanciato a 0.06 per la campagna lunga.
+
+[FATTO] 2. BOSS SUPREMO: SPINOSAURO SUPREMO (ondata 20)
+    Nuova specie 'supreme' in ENEMY_SPECIES: piu' grande del T-Rex (110x148),
+    1000 HP, attacchi multi-target piu' ampi, cresta dorata tripla e vela
+    dorsale (parametro sail in dino_draw.py). Spec 'summons': evoca raptor
+    ogni 9s (max 3 alla volta) — i rinforzi tengono viva l'ondata finche'
+    non vengono sconfitti. Intro cinematografica con name card dinamica
+    (boss_intro_name/sub) su ogni ondata con boss (19 e 20).
+
+[FATTO] 3. 19 LIVELLI BONUS CON TIER PROGRESSIVI
+    BONUS_AFTER_WAVES copre tutte le ondate 1-19. Otto minigiochi: i 4
+    esistenti + 4 nuovi — CritterBonus (cattura i cuccioli in fuga),
+    SpikeBonus (spine ossee telegrafate, mai letali), RelayBonus (checkpoint
+    luminosi a gara), TotemBonus (sequenza di lampi da ripetere a colpi).
+    Ogni ripetizione dello stesso tipo sale di tier (game._bonus_tiers):
+    piu' veloce/denso/difficile — uova che vagano e fuggono, bersagli
+    mobili, meteoriti doppi, labirinti piu' grandi, ecc.
+
+[FATTO] 4. CAMPO DI GIOCO VARIABILE PER ONDATA
+    Temi: THEMES/WAVE_THEMES in config.py — 10 palette (alba -> inferno)
+    con cache per tema in arena.py (legacy 'early/late/boss' preservati).
+    Meteo esteso: 'fog' (banchi alla deriva), 'sandstorm' (sabbia e vento),
+    'ash' via WAVE_WEATHER, oltre alla pioggia con lampi/tuoni esistente.
+    Pericoli (game/hazards.py, nuovo): HazardSet da WAVE_HAZARDS — pozze di
+    lava (danno mai letale a tick), fango (rallenta giocatori E nemici via
+    speed_factor), rocce solide (push-out radiale); seeded per ondata,
+    rimossi durante i bonus, annunci "PERICOLO" al via dell'ondata.
+
+[FATTO] 5. SCENA FINALE DI FESTEGGIAMENTO
+    Nuovo stato 'celebration' (running -> celebration -> victory): fuochi
+    d'artificio procedurali (effects.burst + sfx 'firework'), pubblico in
+    delirio, banner "CAMPIONI DELL'ARENA!", musica 'fanfare' (nuovo mood in
+    sound_manager), giocatori ancora controllabili; dopo CELEBRATION_DURATION
+    (7s) o alla pressione di un tasto (skip_celebration) -> victory.
+
+================================================================================
+File nuovi:      game/hazards.py
+File modificati: utils/config.py, utils/sound_manager.py, game/enemy.py,
+                 game/dino_draw.py, game/player.py, game/bonus.py,
+                 game/arena.py, game/ambient.py, game/dino_arena_game.py,
+                 game/renderer.py, game/ui.py, main.py, tests/test_game.py,
+                 README.md, STATUS.md
+Verifica: python3 -m unittest discover tests  ->  154 test OK
+          smoke render: 9 temi ondata, 19 bonus (8 tipi), intro boss
+          alpha/supreme, evocazioni, celebrazione, vittoria, game over,
+          demo OK; run completa simulata: 20 ondate -> 19 bonus ->
+          celebrazione -> vittoria OK
+================================================================================
+
+================================================================================
+DynoArena — RIEPILOGO GENERALE: struttura del progetto e novita' accumulate
+(aggiornato al 2026-11-01, dopo la campagna da 20 ondate)
+================================================================================
+
+STRUTTURA DEL PROGETTO
+--------------------------------------------------------------------------------
+main.py                  Entry point: loop pygame, doppio joypad + tastiera con
+                         hot-swap, selezione 1/2 giocatori, pausa, record locale,
+                         innesco demo per inattivita', routing musica adattiva
+                         (calm/battle/boss/fanfare) e skip della celebrazione.
+run.sh, requirements.txt Avvio e dipendenze (pygame, numpy).
+README.md, STATUS.md     Documentazione utente e architettura/roadmap.
+TODO.txt                 Questo file: storico dei lavori e riepilogo.
+dynoarena_highscore.json Record locale persistente.
+
+utils/
+  config.py              TUTTE le costanti: arena, giocatore, combattimento,
+                         ENEMY_SPECIES (raptor/scout/brute/boss/supreme),
+                         WAVES (20 ondate), BONUS_AFTER_WAVES (19 bonus),
+                         costanti degli 8 minigiochi, THEMES/WAVE_THEMES
+                         (10 palette), WAVE_WEATHER, WAVE_HAZARDS, palette.
+  collision.py           clamp_to_bounds + move_with_collision.
+  effects.py             ParticleSystem (particelle con gravita').
+  logger.py              Logging diagnostico con crash handler.
+  scores.py              Persistenza locale del record.
+  sound_manager.py       SFX procedurali NumPy (swing, hit, morti, wave clear,
+                         victory, game over, boss roar, thunder, heartbeat,
+                         firework) + musica adattiva in loop (calm/battle/
+                         boss/fanfare) con crossfade su canale riservato.
+
+game/
+  dino_arena_game.py     DynoArenaGame: state machine ready -> running ->
+                         celebration -> victory | game_over, piu' tutorial,
+                         bonus e demo; hit detection melee, separazione nemici,
+                         pickup, hazard, evocazioni del boss, annunci.
+  player.py              Player: movimento joypad/tastiera, affondo melee con
+                         windup/active/recovery, combo x3 con finisher ad area,
+                         schivata con i-frame, vite/salute/invulnerabilita',
+                         rumble, speed_factor (fango), ai_move (demo).
+  enemy.py               Enemy: specie data-driven, IA seek->windup->attack,
+                         stagger, morte con fade, barra salute fluttuante,
+                         corna/creste per i boss, timer evocazioni (supreme).
+  spawner.py             WaveSpawner: legge WAVES, spawn scaglionato ai bordi
+                         con telegraph, scaling per ondata, pausa tra ondate,
+                         ribilanciamento solo.
+  bonus.py               BonusLevel base (timer, skip B, tally, tier) + 8
+                         minigiochi: EggHunt, Maze, Meteor, Target, Critter,
+                         Spike, Relay, Totem; create_bonus(kind, tier).
+  hazards.py             HazardSet: pericoli per ondata da WAVE_HAZARDS —
+                         lava (danno mai letale), fango (rallenta), rocce
+                         (ostacoli solidi); seeded, rimossi durante i bonus.
+  arena.py               Sfondo procedurale per tema (cache per tema): cielo
+                         a gradiente, vulcano, pavimento con ciottoli/crepe/
+                         impronte/felci, recinto con teschi e torce.
+  ambient.py             AmbientLayer: nuvole, pterodattili, fumo/bagliore del
+                         vulcano, fiamme, cenere, pubblico di dinosauri
+                         reattivo, meteo (pioggia+lampi+tuoni, nebbia,
+                         tempesta di sabbia, cenere).
+  dino_draw.py           draw_dino(): silhouette procedurale condivisa con
+                         pose (walk, squash&stretch, capriola, stagger, flash),
+                         proporzioni per specie, vela dorsale (supreme).
+  demo.py                DemoController: IA attract-mode (cerca, attacca in
+                         combo, schiva i telegraph, raccoglie pickup).
+  floating_text.py       FloatingTextSystem: numeri di danno e popup punteggio.
+  pickup.py              Pickup: cibo curativo e bonus punteggio.
+  renderer.py            draw_scene(): sfondo a tema, ambient, y-sort, ombre,
+                         telegraph di spawn, vignetta, vignetta rossa low-HP,
+                         flash lampi, shake, transizioni fade/iris, overlay.
+  ui.py                  UI: HUD per giocatore, barra boss, banner ondata/
+                         bonus, intro boss con name card, overlay ready/
+                         tutorial/pausa/demo/celebration/victory/game_over,
+                         tester joypad (F2).
+
+tests/
+  test_game.py           154 test: specie, ondate, bonus (8 tipi + tier),
+                         hazard, celebrazione, demo, meteo, temi, game feel...
+  test_player.py         Movimento, attacco, schivata, danni, vite.
+  test_enemy.py          IA nemica, telegraph, stagger, morte.
+  test_spawner.py        Progressione ondate, scaling, solo.
+  test_collision.py      Clamp ai bordi.
+
+NOVITA' ACCUMULATE (in ordine cronologico)
+--------------------------------------------------------------------------------
+1. GRAFICA PERSONAGGI+AMBIENTE: silhouette da dinosauro per-specie, pose
+   procedurali, orientamento visivo, hit-stop/shake/flash, barre salute sui
+   nemici; cielo animato (nuvole, pterodattili, vulcano), pavimento decorato,
+   recinto con teschi e torce, vignetta, cielo per fase, cenere del boss.
+2. LIVELLI BONUS + MODALITA' 1 GIOCATORE: stato 'bonus' tra le ondate con 4
+   minigiochi (uova, labirinto, meteoriti, bersagli), ricompense (cura +
+   potenziamento), skip con B; splash 1/2 giocatori con ribilanciamento solo.
+3. 10 MIGLIORAMENTI GRAFICI/PROCEDURALI: numeri di danno, scia d'attacco e
+   polvere, telegraph di spawn, banner d'ondata e kill-streak, intro boss
+   cinematografica, pubblico di dinosauri, meteo dinamico (pioggia/lampi/
+   tuoni), vignetta rossa + battito a salute bassa, transizioni fade/iris,
+   musica adattiva (calm/battle/boss).
+4. MODALITA' DEMO (attract mode): dopo 25s di inattivita' l'IA gioca da sola
+   (combo, schivate, pickup), ondate in loop, uscita con qualsiasi tasto.
+5. CAMPAGNA DA 20 ONDATE (2026-11-01):
+   - 20 ondate progressive; ondata 19 con Tirannosauro Alfa guardiano,
+     ondata 20 con lo SPINOSAURO SUPREMO (piu' HP, attacchi piu' ampi,
+     vela dorsale, cresta dorata, EVOCA raptor ogni 9s, max 3).
+   - 19 livelli bonus (uno dopo ogni ondata 1-19) da 8 minigiochi: ai 4
+     esistenti si aggiungono Cattura il Cucciolo, Campo di Spine, Staffetta
+     dei Checkpoint e Totem Memoria; ogni ripetizione sale di TIER (uova che
+     fuggono, bersagli mobili, meteoriti doppi, labirinti piu' grandi...).
+   - Campo di gioco variabile a ogni ondata: 10 TEMI cromatici (alba ->
+     inferno), meteo esteso (nebbia, tempesta di sabbia, cenere) e PERICOLI
+     ambientali (lava mai letale, fango che rallenta, rocce solide).
+   - SCENA FINALE DI FESTEGGIAMENTO: stato 'celebration' con fuochi
+     d'artificio, pubblico in delirio, banner "CAMPIONI DELL'ARENA!" e
+     fanfara, poi schermata di vittoria (skip con un tasto).
+
+STATO TEST: 154 test OK (python3 -m unittest discover tests)
+================================================================================

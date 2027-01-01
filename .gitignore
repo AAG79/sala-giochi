@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.log
+/game_launcher/logs/
+/Acquarium/record.json
+/DynoBody/calibration.npz
+/fishGame/save.json
+highscores.json
+*_highscore.json
+.env
+.env.*

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+record.json
+record.corrupt-*.json
+.record.json.*.tmp
